@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CyberShield.Api/CyberShield.Api.csproj" />
+    <Project Path="src/CyberShield.Application/CyberShield.Application.csproj" />
+    <Project Path="src/CyberShield.Domain/CyberShield.Domain.csproj" />
+    <Project Path="src/CyberShield.Infrastructure/CyberShield.Infrastructure.csproj" />
+    <Project Path="src/CyberShield.Mobile/CyberShield.Mobile.csproj" />
+    <Project Path="src/CyberShield.Shared/CyberShield.Shared.csproj" />
+    <Project Path="src/CyberShield.Web/CyberShield.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CyberShield.Tests/CyberShield.Tests.csproj" />
+  </Folder>
+</Solution>
