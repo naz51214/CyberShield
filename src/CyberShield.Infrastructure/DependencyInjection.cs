@@ -42,12 +42,24 @@ public static class DependencyInjection
         var ai = aiSection.Get<AiOptions>() ?? new AiOptions();
         if (ai.IsConfigured)
         {
-            var client = new OpenAIClient(new ApiKeyCredential(ai.ApiKey),
-                new OpenAIClientOptions { Endpoint = new Uri(ai.Endpoint) });
             services.AddKernel();
-            services.AddOpenAIChatCompletion(ai.ChatModel, client);
-            services.AddOpenAIEmbeddingGenerator(ai.EmbeddingModel, client);
+            if (ai.IsGemini)
+            {
+                // Native Gemini API (generativelanguage.googleapis.com), key sent the way Google expects.
+                services.AddGoogleAIGeminiChatCompletion(ai.ChatModel, ai.ApiKey);
+                services.AddGoogleAIEmbeddingGenerator(ai.EmbeddingModel, ai.ApiKey);
+            }
+            else
+            {
+                // Any OpenAI-compatible provider.
+                var client = new OpenAIClient(new ApiKeyCredential(ai.ApiKey),
+                    new OpenAIClientOptions { Endpoint = new Uri(ai.Endpoint) });
+                services.AddOpenAIChatCompletion(ai.ChatModel, client);
+                services.AddOpenAIEmbeddingGenerator(ai.EmbeddingModel, client);
+            }
         }
+        // Tests one chat call and one embedding call at startup and writes the result in the API console.
+        services.AddHostedService<AiStartupCheck>();
 
         services.AddSingleton<ITextChunker, TextChunker>();
         services.AddScoped<IEmbeddingService, EmbeddingService>();

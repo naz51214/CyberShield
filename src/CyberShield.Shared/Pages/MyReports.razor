@@ -2,6 +2,7 @@
 @inject CyberShieldApi Api
 @inject AuthSession Session
 @inject ILocalReportStore LocalStore
+@implements IDisposable
 
 <PageTitle>My Reports · CyberShield</PageTitle>
 
@@ -71,7 +72,32 @@
     private bool _loading, _offline;
     private string? _error;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    private PeriodicTimer? _timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _ = AutoRefreshAsync();
+    }
+
+    // While a report is still "Analyzing", check again every 4 seconds (stops after 2 minutes).
+    private async Task AutoRefreshAsync()
+    {
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(4));
+        var ticks = 0;
+        try
+        {
+            while (await _timer.WaitForNextTickAsync() && ticks++ < 30)
+            {
+                if (_offline || _reports is null || !_reports.Any(r => r.AnalysisState == AnalysisState.Pending)) continue;
+                await LoadAsync();
+                StateHasChanged();
+            }
+        }
+        catch (ObjectDisposedException) { }
+    }
+
+    public void Dispose() => _timer?.Dispose();
 
     private async Task LoadAsync()
     {

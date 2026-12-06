@@ -55,7 +55,7 @@
             </div>
 
             <div class="card">
-                <div class="card-title">Live activity</div>
+                <div class="card-title">Activity <span class="muted small feed-sub">recent + live</span></div>
                 @if (_feed.Count == 0)
                 {
                     <p class="muted small feed-empty">New reports, AI results and status changes appear here instantly.</p>
@@ -66,7 +66,7 @@
                         <li class="feed-item" @onclick="() => Open(e.Incident.Id)">
                             <span class="feed-icon fi-@e.Name"><Icon Name="@FeedIcon(e.Name)" Size="16" /></span>
                             <span class="feed-text"><b>@FeedText(e)</b><span>@e.Incident.Title</span></span>
-                            <span class="muted small">@e.ReceivedAt.ToString("HH:mm:ss")</span>
+                            <span class="muted small">@(e.ReceivedAt.Date == DateTime.Today ? e.ReceivedAt.ToString("HH:mm") : e.ReceivedAt.ToString("dd MMM"))</span>
                         </li>
                     }
                 </ul>
@@ -145,6 +145,7 @@
         Hub.EventReceived += OnLiveEventAsync;
         Hub.StateChanged += OnHubStateChanged;
         await Task.WhenAll(LoadSummaryAsync(), LoadListAsync());
+        SeedFeedFromRecentReports();
         await Hub.StartAsync();
     }
 
@@ -192,6 +193,15 @@
         });
     }
 
+    // Fill the activity list with the 5 newest reports, so it is not empty before the first live event.
+    private void SeedFeedFromRecentReports()
+    {
+        if (_incidents is null || _feed.Count > 0) return;
+        foreach (var i in _incidents.Take(5))
+            _feed.Add(new LiveEvent(i.AnalysisState == AnalysisState.Done ? "IncidentAnalyzed" : "IncidentCreated", i,
+                DateTime.SpecifyKind(i.UpdatedAt, DateTimeKind.Utc).ToLocalTime()));
+    }
+
     private void OnHubStateChanged() => InvokeAsync(StateHasChanged);
 
     private void Open(Guid id) => Nav.NavigateTo($"admin/incidents/{id}");
@@ -206,7 +216,7 @@
     private static string FeedText(LiveEvent e) => e.Name switch
     {
         "IncidentCreated" => $"New report from {e.Incident.ReporterName}",
-        "IncidentAnalyzed" => e.Incident.Severity is { } s ? $"AI rated it {s}" : "AI analysis failed",
+        "IncidentAnalyzed" => e.Incident.Severity is { } s ? $"Rated {s} · {e.Incident.ReporterName}" : "Analysis failed",
         _ => $"Status: {UiText.Label(e.Incident.Status)}"
     };
 

@@ -27,6 +27,7 @@ public interface IIncidentRepository
     Task<IReadOnlyList<IncidentWithReporter>> GetByReporterAsync(Guid reporterId, CancellationToken ct = default);
     Task<IReadOnlyList<IncidentWithReporter>> SearchAsync(IncidentFilter filter, CancellationToken ct = default);
     Task<IncidentStats> GetStatsAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<Guid>> GetUnanalyzedIdsAsync(CancellationToken ct = default); // Pending or Failed
 }
 
 public interface IPolicyRepository

@@ -1,0 +1,14 @@
+# Keep the Docker build small and never send secrets or build output into the image.
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/secrets.json
+**/appsettings.*.local.json
+.git/
+src/CyberShield.Mobile/
+src/CyberShield.Web/
+src/CyberShield.Shared/
+tests/
+docs/

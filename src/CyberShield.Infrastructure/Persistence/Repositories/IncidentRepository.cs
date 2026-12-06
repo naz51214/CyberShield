@@ -33,6 +33,9 @@ public class IncidentRepository(AppDbContext db) : IIncidentRepository
         return ToListWithReporterAsync(query, ct);
     }
 
+    public async Task<IReadOnlyList<Guid>> GetUnanalyzedIdsAsync(CancellationToken ct = default) =>
+        await db.Incidents.Where(i => i.AnalysisState != AnalysisState.Done).Select(i => i.Id).ToListAsync(ct);
+
     public async Task<IncidentStats> GetStatsAsync(CancellationToken ct = default)
     {
         // Group in the database, so only a few numbers come back.

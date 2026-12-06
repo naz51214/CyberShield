@@ -12,6 +12,8 @@ public class AnalysisWorker(IAnalysisQueue queue, IServiceScopeFactory scopeFact
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await RequeueUnfinishedAsync(stoppingToken);
+
         await foreach (var incidentId in queue.ReadAllAsync(stoppingToken))
         {
             for (var attempt = 1; attempt <= MaxAttempts; attempt++)
@@ -40,6 +42,23 @@ public class AnalysisWorker(IAnalysisQueue queue, IServiceScopeFactory scopeFact
                     await Task.Delay(TimeSpan.FromSeconds(2 * attempt), stoppingToken);
                 }
             }
+        }
+    }
+
+    // The queue lives in memory, so after a restart we put back every report that is not analyzed yet
+    // (Pending, or Failed earlier). This way no report stays "Analyzing" forever.
+    private async Task RequeueUnfinishedAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var ids = await scope.ServiceProvider.GetRequiredService<IIncidentRepository>().GetUnanalyzedIdsAsync(ct);
+            foreach (var id in ids) await queue.EnqueueAsync(id, ct);
+            if (ids.Count > 0) logger.LogInformation("Re-queued {Count} reports for analysis.", ids.Count);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not re-queue unfinished reports.");
         }
     }
 

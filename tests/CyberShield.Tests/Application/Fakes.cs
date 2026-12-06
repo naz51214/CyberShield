@@ -25,6 +25,8 @@ public class FakeIncidentRepository : IIncidentRepository
         Task.FromResult<IReadOnlyList<IncidentWithReporter>>(Incidents.Where(i => i.ReporterId == reporterId).Select(i => new IncidentWithReporter(i, "Test")).ToList());
     public Task<IReadOnlyList<IncidentWithReporter>> SearchAsync(IncidentFilter filter, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<IncidentWithReporter>>(Incidents.Select(i => new IncidentWithReporter(i, "Test")).ToList());
+    public Task<IReadOnlyList<Guid>> GetUnanalyzedIdsAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(Incidents.Where(i => i.AnalysisState != AnalysisState.Done).Select(i => i.Id).ToList());
     public Task<IncidentStats> GetStatsAsync(CancellationToken ct = default) => Task.FromResult(new IncidentStats(
         Incidents.Count, Incidents.Count(i => i.Status == IncidentStatus.Open), Incidents.Count(i => i.Status == IncidentStatus.Resolved),
         Incidents.Where(i => i.Severity != null).GroupBy(i => i.Severity!.Value).ToDictionary(g => g.Key, g => g.Count())));

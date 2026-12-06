@@ -20,6 +20,8 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
     <!-- AI: Semantic Kernel with an OpenAI-compatible endpoint (Gemini / Groq) -->
     <PackageReference Include="Microsoft.SemanticKernel" Version="1.83.0" />
+    <!-- Native Gemini connector (works with the new "AQ." Google API keys) -->
+    <PackageReference Include="Microsoft.SemanticKernel.Connectors.Google" Version="1.83.0-alpha" />
   </ItemGroup>
 
   <PropertyGroup>

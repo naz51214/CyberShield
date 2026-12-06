@@ -39,12 +39,19 @@
                             <span class="verdict-icon"><Icon Name="@(r.IsPhishing ? "alert" : "check")" Size="26" /></span>
                             <div>
                                 <div class="verdict-title">@(r.IsPhishing ? "Likely phishing" : "Looks safe")</div>
-                                <div class="verdict-sub">@r.Confidence% confidence</div>
+                                <div class="verdict-sub">@r.Confidence% confidence · @r.Reasons.Count signal@(r.Reasons.Count == 1 ? "" : "s")</div>
                             </div>
+                            <span class="engine @(r.UsedFallback ? "engine-offline" : "engine-ai")">
+                                <Icon Name="@(r.UsedFallback ? "shield" : "sparkle")" Size="14" />
+                                @(r.UsedFallback ? "Offline rules" : "AI + policy")
+                            </span>
                         </div>
                         <div class="meter" title="@r.Confidence% confidence"><span style="width:@(r.Confidence)%"></span></div>
                         <ul class="reasons">
-                            @foreach (var reason in r.Reasons) { <li>@reason</li> }
+                            @foreach (var reason in r.Reasons)
+                            {
+                                <li><Icon Name="@(r.IsPhishing ? "alert" : "check")" Size="16" /><span>@reason</span></li>
+                            }
                         </ul>
                         <div class="action"><b>What to do:</b> @r.RecommendedAction</div>
                         <div class="sources">
@@ -55,7 +62,7 @@
                             }
                             else if (r.UsedFallback)
                             {
-                                <span class="sources-label">Offline check (rule based)</span>
+                                <span class="sources-label">The AI was not reachable, so the built-in security rules checked this email.</span>
                             }
                             else
                             {
@@ -68,7 +75,7 @@
 
             <section class="card">
                 <div class="card-title"><Icon Name="doc" /> Report
-                    @if (_result is not null) { <span class="chip chip-ai"><Icon Name="sparkle" Size="14" /> Filled by AI</span> }
+                    @if (_result is not null) { <span class="chip chip-ai"><Icon Name="sparkle" Size="14" /> @(_result.UsedFallback ? "Auto-filled" : "Filled by AI")</span> }
                 </div>
 
                 @if (_sent is { } sent)

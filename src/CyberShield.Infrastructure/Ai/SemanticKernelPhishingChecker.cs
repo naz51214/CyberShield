@@ -56,7 +56,10 @@ public class SemanticKernelPhishingChecker(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "AI phishing check failed, using offline rules.");
+            // Short, clear line in the API console (e.g. "401 API key not valid") instead of a long stack trace.
+            logger.LogWarning("AI phishing check failed, using offline rules: {Error}",
+                ex is HttpOperationException http && !string.IsNullOrWhiteSpace(http.ResponseContent)
+                    ? $"{(int?)http.StatusCode} {http.ResponseContent}" : ex.GetBaseException().Message);
             return RuleBasedPhishingChecker.Check(emailText);
         }
     }
