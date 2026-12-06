@@ -1,0 +1,107 @@
+@page "/my-reports"
+@inject CyberShieldApi Api
+@inject AuthSession Session
+@inject ILocalReportStore LocalStore
+
+<PageTitle>My Reports · CyberShield</PageTitle>
+
+@* Screen 3 (Employee): own reports. Online: load from the API and save a copy on the phone (SQLite).
+   Offline: show the saved copy (read only). *@
+<AuthGuard Role="Employee">
+    <div class="page">
+        <header class="page-head">
+            <div>
+                <h1>My Reports</h1>
+                <p class="muted">Track what happened to the reports you sent.</p>
+            </div>
+            <button class="btn btn-ghost" @onclick="LoadAsync" disabled="@_loading">
+                <Icon Name="refresh" Class="@(_loading ? "spin" : "")" /> Refresh
+            </button>
+        </header>
+
+        @if (_offline)
+        {
+            <div class="alert alert-warn"><Icon Name="wifi-off" /> You are offline. Showing the copy saved on this device.</div>
+        }
+        @if (_error is not null)
+        {
+            <div class="alert alert-error"><Icon Name="alert" /> @_error</div>
+        }
+
+        @if (_reports is null)
+        {
+            <div class="page-loading"><Spinner /></div>
+        }
+        else if (_reports.Count == 0)
+        {
+            <EmptyState IconName="inbox" Title="No reports yet" Text="When you report a suspicious email, it shows up here.">
+                <a class="btn btn-primary" href="report">Check an email</a>
+            </EmptyState>
+        }
+        else
+        {
+            <div class="report-list">
+                @foreach (var r in _reports)
+                {
+                    <article class="report-card">
+                        <div class="report-top">
+                            <span class="chip">@UiText.Label(r.Category)</span>
+                            <StatusPill Status="r.Status" />
+                        </div>
+                        <h3>@r.Title</h3>
+                        <p class="report-desc">@r.Description</p>
+                        <div class="report-foot">
+                            <SeverityBadge Severity="r.Severity" State="r.AnalysisState" />
+                            <span class="muted small"><Icon Name="clock" Size="14" /> @UiText.Ago(r.CreatedAt)</span>
+                        </div>
+                        <div class="progress-steps">
+                            <span class="step done">Sent</span>
+                            <span class="step @(r.Status != IncidentStatus.Open ? "done" : "")">In progress</span>
+                            <span class="step @(r.Status == IncidentStatus.Resolved ? "done" : "")">Resolved</span>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</AuthGuard>
+
+@code {
+    private IReadOnlyList<IncidentDto>? _reports;
+    private bool _loading, _offline;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await Session.EnsureLoadedAsync();
+        if (!Session.IsLoggedIn) return;
+
+        var userId = Session.Current!.UserId;
+        _loading = true;
+        _error = null;
+        try
+        {
+            _reports = await Api.GetMyIncidentsAsync();
+            _offline = false;
+            await LocalStore.SaveMyReportsAsync(userId, _reports); // keep an offline copy
+        }
+        catch (HttpRequestException)
+        {
+            _offline = true;
+            _reports = await LocalStore.GetMyReportsAsync(userId);
+        }
+        catch (TaskCanceledException)
+        {
+            _offline = true;
+            _reports = await LocalStore.GetMyReportsAsync(userId);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            _reports ??= Array.Empty<IncidentDto>();
+        }
+        finally { _loading = false; }
+    }
+}

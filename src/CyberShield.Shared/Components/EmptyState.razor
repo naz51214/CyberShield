@@ -1,0 +1,12 @@
+<div class="empty">
+    <div class="empty-icon"><Icon Name="@IconName" Size="28" /></div>
+    <h3>@Title</h3>
+    <p>@Text</p>
+    @ChildContent
+</div>
+@code {
+    [Parameter] public string IconName { get; set; } = "inbox";
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Text { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

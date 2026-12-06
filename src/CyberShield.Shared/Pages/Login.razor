@@ -1,0 +1,105 @@
+@page "/login"
+@layout EmptyLayout
+@inject CyberShieldApi Api
+@inject AuthSession Session
+@inject NavigationManager Nav
+
+<PageTitle>Sign in · CyberShield</PageTitle>
+
+@* Screen 1: Login / Sign up. Sign up always creates an Employee (the API enforces this). *@
+<div class="auth">
+    <section class="auth-hero">
+        <div class="auth-hero-inner">
+            <div class="brand brand-lg">
+                <span class="brand-mark"><Icon Name="shield" Size="28" /></span>
+                <span class="brand-name">Cyber<b>Shield</b></span>
+            </div>
+            <h2>Spot phishing in seconds.<br />Report it in one tap.</h2>
+            <p>Paste a suspicious email. Our AI checks it against your company's security policy and fills the report for you.</p>
+            <ul class="hero-points">
+                <li><Icon Name="sparkle" /> AI answers only from your policy (RAG)</li>
+                <li><Icon Name="flame" /> Severity and 3 next steps for the security team</li>
+                <li><Icon Name="grid" /> Live dashboard for admins</li>
+            </ul>
+        </div>
+        <div class="hero-glow"></div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="brand brand-mobile">
+                <span class="brand-mark"><Icon Name="shield" Size="24" /></span>
+                <span class="brand-name">Cyber<b>Shield</b></span>
+            </div>
+
+            <div class="tabs" role="tablist">
+                <button role="tab" class="tab @(_signUp ? "" : "active")" @onclick="() => Switch(false)">Sign in</button>
+                <button role="tab" class="tab @(_signUp ? "active" : "")" @onclick="() => Switch(true)">Create account</button>
+            </div>
+
+            <h1>@(_signUp ? "Create your account" : "Welcome back")</h1>
+            <p class="muted">@(_signUp ? "Employees can sign up here." : "Sign in to continue.")</p>
+
+            @if (_error is not null)
+            {
+                <div class="alert alert-error"><Icon Name="alert" /> @_error</div>
+            }
+
+            <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+                @if (_signUp)
+                {
+                    <label class="field">
+                        <span>Full name</span>
+                        <input @bind="_fullName" autocomplete="name" placeholder="Ayesha Khan" required />
+                    </label>
+                }
+                <label class="field">
+                    <span>Work email</span>
+                    <input @bind="_email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                </label>
+                <label class="field">
+                    <span>Password</span>
+                    <input @bind="_password" type="password" autocomplete="@(_signUp ? "new-password" : "current-password")"
+                           placeholder="@(_signUp ? "At least 8 characters" : "Your password")" required minlength="@(_signUp ? 8 : 1)" />
+                </label>
+
+                <button class="btn btn-primary btn-block" type="submit" disabled="@_busy">
+                    @if (_busy) { <Spinner Small="true" /> }
+                    @(_signUp ? "Create account" : "Sign in")
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+
+@code {
+    private bool _signUp, _busy;
+    private string _fullName = "", _email = "", _password = "";
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.EnsureLoadedAsync();
+        if (Session.IsLoggedIn) Nav.NavigateTo(Session.HomePath, replace: true);
+    }
+
+    private void Switch(bool signUp) { _signUp = signUp; _error = null; }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var response = _signUp
+                ? await Api.RegisterAsync(new RegisterRequest(_fullName, _email, _password))
+                : await Api.LoginAsync(new LoginRequest(_email, _password));
+
+            await Session.SignInAsync(response);
+            Nav.NavigateTo(Session.HomePath, replace: true);
+        }
+        catch (ApiException ex) { _error = ex.Message; }
+        catch (HttpRequestException) { _error = "Cannot reach the server. Check your internet connection."; }
+        finally { _busy = false; }
+    }
+}

@@ -1,0 +1,222 @@
+@page "/admin"
+@implements IAsyncDisposable
+@inject CyberShieldApi Api
+@inject IncidentsHubClient Hub
+@inject NavigationManager Nav
+
+<PageTitle>Dashboard · CyberShield</PageTitle>
+
+@* Screen 4 (Admin): 4 cards, severity chart, filterable table, live updates through SignalR. *@
+<AuthGuard Role="Admin">
+    <div class="page">
+        <header class="page-head">
+            <div>
+                <h1>Security dashboard</h1>
+                <p class="muted">All reports from employees, analyzed by AI.</p>
+            </div>
+            <span class="live @(Hub.IsConnected ? "live-on" : "live-off")" title="@(Hub.IsConnected ? "Live updates are on" : "Live updates are off")">
+                <span class="live-dot"></span>@(Hub.IsConnected ? "Live" : "Offline")
+            </span>
+        </header>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-error"><Icon Name="alert" /> @_error</div>
+        }
+
+        <section class="stats">
+            <div class="stat">
+                <span class="stat-icon si-total"><Icon Name="inbox" /></span>
+                <span class="stat-label">Total reports</span>
+                <span class="stat-value @(_bump == "total" ? "bump" : "")">@(_summary?.Total.ToString() ?? "–")</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon si-open"><Icon Name="clock" /></span>
+                <span class="stat-label">Open</span>
+                <span class="stat-value">@(_summary?.Open.ToString() ?? "–")</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon si-critical"><Icon Name="flame" /></span>
+                <span class="stat-label">Critical</span>
+                <span class="stat-value">@(_summary?.Critical.ToString() ?? "–")</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon si-resolved"><Icon Name="check" /></span>
+                <span class="stat-label">Resolved</span>
+                <span class="stat-value">@(_summary?.Resolved.ToString() ?? "–")</span>
+            </div>
+        </section>
+
+        <section class="dash-grid">
+            <div class="card">
+                <div class="card-title">Reports by severity</div>
+                @if (_summary is not null) { <SeverityChart Data="_summary.BySeverity" /> }
+                else { <div class="page-loading"><Spinner /></div> }
+            </div>
+
+            <div class="card">
+                <div class="card-title">Live activity</div>
+                @if (_feed.Count == 0)
+                {
+                    <p class="muted small feed-empty">New reports, AI results and status changes appear here instantly.</p>
+                }
+                <ul class="feed">
+                    @foreach (var e in _feed)
+                    {
+                        <li class="feed-item" @onclick="() => Open(e.Incident.Id)">
+                            <span class="feed-icon fi-@e.Name"><Icon Name="@FeedIcon(e.Name)" Size="16" /></span>
+                            <span class="feed-text"><b>@FeedText(e)</b><span>@e.Incident.Title</span></span>
+                            <span class="muted small">@e.ReceivedAt.ToString("HH:mm:ss")</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="filters">
+                <label class="search">
+                    <Icon Name="search" Size="18" />
+                    <input placeholder="Search title or description" @bind="_search" @bind:event="oninput" @bind:after="SearchChanged" />
+                </label>
+                <select @bind="_status" @bind:after="LoadListAsync" aria-label="Status">
+                    <option value="">All statuses</option>
+                    @foreach (var s in Enum.GetValues<IncidentStatus>()) { <option value="@s">@UiText.Label(s)</option> }
+                </select>
+                <select @bind="_severity" @bind:after="LoadListAsync" aria-label="Severity">
+                    <option value="">All severities</option>
+                    @foreach (var s in Enum.GetValues<Severity>()) { <option value="@s">@s</option> }
+                </select>
+                <select @bind="_category" @bind:after="LoadListAsync" aria-label="Category">
+                    <option value="">All categories</option>
+                    @foreach (var c in Enum.GetValues<IncidentCategory>()) { <option value="@c">@UiText.Label(c)</option> }
+                </select>
+            </div>
+
+            @if (_incidents is null)
+            {
+                <div class="page-loading"><Spinner /></div>
+            }
+            else if (_incidents.Count == 0)
+            {
+                <EmptyState IconName="search" Title="No reports found" Text="Try other filters." />
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Report</th><th>Category</th><th>Severity</th><th>Status</th><th>Reporter</th><th>Received</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var i in _incidents)
+                            {
+                                <tr class="@(_flash.Contains(i.Id) ? "flash" : "")" @onclick="() => Open(i.Id)">
+                                    <td class="cell-title">@i.Title</td>
+                                    <td>@UiText.Label(i.Category)</td>
+                                    <td><SeverityBadge Severity="i.Severity" State="i.AnalysisState" /></td>
+                                    <td><StatusPill Status="i.Status" /></td>
+                                    <td>@i.ReporterName</td>
+                                    <td class="muted" title="@UiText.Local(i.CreatedAt)">@UiText.Ago(i.CreatedAt)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+</AuthGuard>
+
+@code {
+    private DashboardSummaryDto? _summary;
+    private List<IncidentDto>? _incidents;
+    private readonly List<LiveEvent> _feed = new();
+    private readonly HashSet<Guid> _flash = new();
+    private string? _error, _bump;
+    private string _search = "";
+    private IncidentStatus? _status;
+    private Severity? _severity;
+    private IncidentCategory? _category;
+    private CancellationTokenSource? _searchDelay;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Hub.EventReceived += OnLiveEventAsync;
+        Hub.StateChanged += OnHubStateChanged;
+        await Task.WhenAll(LoadSummaryAsync(), LoadListAsync());
+        await Hub.StartAsync();
+    }
+
+    private async Task LoadSummaryAsync()
+    {
+        try { _summary = await Api.GetSummaryAsync(); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { _error = Friendly(ex); }
+    }
+
+    private async Task LoadListAsync()
+    {
+        try { _incidents = await Api.SearchIncidentsAsync(new IncidentFilter(_status, _severity, _category, _search)); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { _error = Friendly(ex); _incidents ??= new(); }
+    }
+
+    // Wait 300 ms after typing stops, so we do not call the API on every key.
+    private async Task SearchChanged()
+    {
+        _searchDelay?.Cancel();
+        _searchDelay = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(300, _searchDelay.Token);
+            await LoadListAsync();
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    // SignalR event: add to the feed, refresh numbers and table, highlight the row.
+    private async Task OnLiveEventAsync(LiveEvent e)
+    {
+        await InvokeAsync(async () =>
+        {
+            _feed.Insert(0, e);
+            if (_feed.Count > 8) _feed.RemoveAt(_feed.Count - 1);
+            _flash.Add(e.Incident.Id);
+            _bump = e.Name == "IncidentCreated" ? "total" : null;
+            await Task.WhenAll(LoadSummaryAsync(), LoadListAsync());
+            StateHasChanged();
+
+            await Task.Delay(2500);
+            _flash.Remove(e.Incident.Id);
+            _bump = null;
+            StateHasChanged();
+        });
+    }
+
+    private void OnHubStateChanged() => InvokeAsync(StateHasChanged);
+
+    private void Open(Guid id) => Nav.NavigateTo($"admin/incidents/{id}");
+
+    private static string FeedIcon(string name) => name switch
+    {
+        "IncidentCreated" => "inbox",
+        "IncidentAnalyzed" => "sparkle",
+        _ => "check"
+    };
+
+    private static string FeedText(LiveEvent e) => e.Name switch
+    {
+        "IncidentCreated" => $"New report from {e.Incident.ReporterName}",
+        "IncidentAnalyzed" => e.Incident.Severity is { } s ? $"AI rated it {s}" : "AI analysis failed",
+        _ => $"Status: {UiText.Label(e.Incident.Status)}"
+    };
+
+    private static string Friendly(Exception ex) => ex is ApiException a ? a.Message : "Cannot reach the server.";
+
+    public ValueTask DisposeAsync()
+    {
+        Hub.EventReceived -= OnLiveEventAsync;
+        Hub.StateChanged -= OnHubStateChanged;
+        _searchDelay?.Cancel();
+        return ValueTask.CompletedTask;
+    }
+}

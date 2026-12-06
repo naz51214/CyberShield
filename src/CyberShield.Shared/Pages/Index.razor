@@ -1,0 +1,13 @@
+@page "/"
+@inject AuthSession Session
+@inject NavigationManager Nav
+@* Start page: sends each user to the right screen for their role. *@
+<div class="page-loading"><Spinner /></div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await Session.EnsureLoadedAsync();
+        Nav.NavigateTo(Session.HomePath, replace: true);
+    }
+}

@@ -1,0 +1,22 @@
+CyberShield Demo Company - Information Security Policy (2026)
+
+1. Passwords and accounts
+Employees must never share their password with anyone, including IT staff. IT will never ask for your password by email, phone or chat. Passwords must be at least 12 characters. Multi-factor authentication (MFA) is required for email and all company systems. If you see a sign-in alert you do not recognise, reset your password at once and report it.
+
+2. Phishing and suspicious email
+Do not click links or open attachments in unexpected emails. Check the sender address carefully: fake domains often change one letter (for example micros0ft.com). Emails that create urgency, threaten account suspension, or ask for passwords, payments or gift cards must be treated as phishing. Report every suspicious email through CyberShield and then delete it. Never forward it to colleagues.
+
+3. Payments and bank details
+Requests to change supplier bank details must be confirmed by phone using a number from our own records, never the number in the email. Requests from managers or the CEO for urgent payments or gift cards must be confirmed in person or by phone. Finance must freeze any payment that cannot be confirmed.
+
+4. Malware and attachments
+Macro-enabled documents (.docm, .xlsm) and executable files (.exe, .scr) from outside the company must not be opened. Unknown USB devices must never be connected to a company computer; hand them to IT. If a pop-up says your computer is infected and asks you to call a number, close the browser and report it. Infected devices must be disconnected from the network immediately.
+
+5. Lost or stolen devices
+Lost laptops, phones and access cards must be reported within 1 hour. IT will lock or wipe the device remotely and reset the user's passwords. A police report is required for stolen devices that hold customer or finance data.
+
+6. Data protection
+Customer and employee personal data must only be shared with people who need it. Files with personal data must never be shared with "anyone with the link". A data leak must be reported to the Data Protection Officer within 24 hours. Passwords must never be posted in chat or email; use the company password manager.
+
+7. Severity guide for the security team
+Critical: confirmed malware, exposed admin passwords, or lost devices with sensitive data. High: credential phishing, payment fraud, or personal data exposed. Medium: suspicious devices, scam pop-ups, or unusual sign-ins. Low: spam, smishing without a click, or lost access cards.

@@ -1,0 +1,71 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthSession Session
+@inject NavigationManager Nav
+@inject IncidentsHubClient Hub
+
+@* App frame: sidebar on wide screens, bottom tab bar on phones. Menu items depend on the role. *@
+<div class="shell">
+    @if (Session.IsLoggedIn)
+    {
+        <aside class="sidebar">
+            <a class="brand" href="">
+                <span class="brand-mark"><Icon Name="shield" Size="22" /></span>
+                <span class="brand-name">Cyber<b>Shield</b></span>
+            </a>
+
+            <nav class="nav">
+                @if (Session.IsEmployee)
+                {
+                    <NavLink class="nav-item" href="report"><Icon Name="mail" /><span>Check &amp; Report</span></NavLink>
+                    <NavLink class="nav-item" href="my-reports"><Icon Name="list" /><span>My Reports</span></NavLink>
+                }
+                @if (Session.IsAdmin)
+                {
+                    <NavLink class="nav-item" href="admin" Match="NavLinkMatch.All"><Icon Name="grid" /><span>Dashboard</span></NavLink>
+                    <NavLink class="nav-item" href="admin/policy"><Icon Name="book" /><span>Policy</span></NavLink>
+                }
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="me">
+                    <span class="avatar">@Initials</span>
+                    <span class="me-text">
+                        <span class="me-name">@Session.Current!.FullName</span>
+                        <span class="me-role">@Session.Current!.Role</span>
+                    </span>
+                </div>
+                <button class="icon-btn" title="Sign out" @onclick="SignOut"><Icon Name="logout" /></button>
+            </div>
+        </aside>
+    }
+
+    <main class="content">
+        @Body
+    </main>
+</div>
+
+@code {
+    private string Initials => string.Concat((Session.Current?.FullName ?? "?")
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnSessionChanged;
+        await Session.EnsureLoadedAsync();
+    }
+
+    private void OnSessionChanged()
+    {
+        if (!Session.IsLoggedIn)
+        {
+            _ = Hub.DisposeAsync();
+            Nav.NavigateTo("login", replace: true);
+        }
+        InvokeAsync(StateHasChanged);
+    }
+
+    private Task SignOut() => Session.SignOutAsync();
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+}

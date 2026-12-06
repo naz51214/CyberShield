@@ -6,16 +6,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-
   <ItemGroup>
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.12" />
+    <!-- Live dashboard updates from the API's SignalR hub -->
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Only for the DTOs (records shared with the API) -->
     <ProjectReference Include="..\CyberShield.Application\CyberShield.Application.csproj" />
   </ItemGroup>
 

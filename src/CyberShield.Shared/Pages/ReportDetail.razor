@@ -1,0 +1,145 @@
+@page "/admin/incidents/{Id:guid}"
+@implements IAsyncDisposable
+@inject CyberShieldApi Api
+@inject IncidentsHubClient Hub
+
+<PageTitle>Report · CyberShield</PageTitle>
+
+@* Screen 5 (Admin): one report with its AI analysis (type, severity, reason, 3 steps, policy sources)
+   and buttons to change the status. A resolved report cannot be reopened (domain rule). *@
+<AuthGuard Role="Admin">
+    <div class="page">
+        <a class="back" href="admin"><Icon Name="back" Size="18" /> Dashboard</a>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-error"><Icon Name="alert" /> @_error</div>
+        }
+
+        @if (_detail is null)
+        {
+            @if (_error is null) { <div class="page-loading"><Spinner /></div> }
+        }
+        else
+        {
+            var i = _detail.Incident;
+            var a = _detail.Analysis;
+
+            <header class="page-head">
+                <div>
+                    <div class="row-gap"><span class="chip">@UiText.Label(i.Category)</span><StatusPill Status="i.Status" /></div>
+                    <h1>@i.Title</h1>
+                    <p class="muted">Reported by <b>@i.ReporterName</b> · @UiText.Local(i.CreatedAt)</p>
+                </div>
+            </header>
+
+            <div class="two-col">
+                <section class="card">
+                    <div class="card-title"><Icon Name="doc" /> Description</div>
+                    <p class="pre">@i.Description</p>
+
+                    <div class="card-title mt"><Icon Name="clock" /> Status</div>
+                    <div class="status-track">
+                        @foreach (var s in Enum.GetValues<IncidentStatus>())
+                        {
+                            <button class="status-btn @(i.Status == s ? "current" : "")"
+                                    disabled="@(_busy || i.Status == s || i.Status == IncidentStatus.Resolved)"
+                                    @onclick="() => ChangeStatusAsync(s)">
+                                <StatusPill Status="s" />
+                            </button>
+                        }
+                    </div>
+                    @if (i.Status == IncidentStatus.Resolved)
+                    {
+                        <p class="hint">Resolved @(i.ResolvedAt is { } r ? UiText.Local(r) : ""). A resolved report can never be reopened.</p>
+                    }
+                </section>
+
+                <section class="card ai-card">
+                    <div class="card-title"><Icon Name="sparkle" /> AI analysis</div>
+
+                    @if (a is null)
+                    {
+                        @if (i.AnalysisState == AnalysisState.Failed)
+                        {
+                            <EmptyState IconName="alert" Title="Analysis failed" Text="The AI could not analyze this report after 3 tries." />
+                        }
+                        else
+                        {
+                            <div class="analyzing"><Spinner /> <span>The AI is analyzing this report. It will appear here automatically.</span></div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="ai-head">
+                            <div>
+                                <span class="muted small">Type</span>
+                                <div class="ai-type">@a.Type</div>
+                            </div>
+                            <SeverityBadge Severity="a.Severity" State="AnalysisState.Done" />
+                        </div>
+                        <p class="ai-reason">@a.Reason</p>
+
+                        <div class="muted small">Next steps for the security team</div>
+                        <ol class="steps">
+                            @foreach (var step in a.Steps) { <li>@step</li> }
+                        </ol>
+
+                        <div class="sources">
+                            <span class="sources-label"><Icon Name="book" Size="16" /> Policy sections used:</span>
+                            @foreach (var s in a.Sources.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                <span class="chip">@s</span>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        }
+    </div>
+</AuthGuard>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private IncidentDetailDto? _detail;
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Hub.EventReceived += OnLiveEventAsync;
+        await LoadAsync();
+        await Hub.StartAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try { _detail = await Api.GetIncidentAsync(Id); _error = null; }
+        catch (ApiException ex) { _error = ex.Message; }
+        catch (HttpRequestException) { _error = "Cannot reach the server."; }
+    }
+
+    private async Task ChangeStatusAsync(IncidentStatus status)
+    {
+        _busy = true;
+        try
+        {
+            await Api.ChangeStatusAsync(Id, status);
+            await LoadAsync();
+        }
+        catch (ApiException ex) { _error = ex.Message; }
+        catch (HttpRequestException) { _error = "Cannot reach the server."; }
+        finally { _busy = false; }
+    }
+
+    // When the AI finishes this report, reload it so the analysis appears without refresh.
+    private Task OnLiveEventAsync(LiveEvent e) =>
+        e.Incident.Id != Id ? Task.CompletedTask : InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
+
+    public ValueTask DisposeAsync()
+    {
+        Hub.EventReceived -= OnLiveEventAsync;
+        return ValueTask.CompletedTask;
+    }
+}

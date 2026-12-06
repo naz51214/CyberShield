@@ -1,0 +1,20 @@
+@* Severity is shown with color AND text AND bars, so it does not depend on color alone. *@
+@if (Severity is { } s)
+{
+    <span class="sev sev-@UiText.Css(s)" title="Severity: @s">
+        <span class="sev-bars">@for (var i = 0; i <= (int)s; i++) { <i></i> }</span>@s
+    </span>
+}
+else if (State == AnalysisState.Failed)
+{
+    <span class="sev sev-none">Not analyzed</span>
+}
+else
+{
+    <span class="sev sev-pending"><Spinner Small="true" /> Analyzing</span>
+}
+
+@code {
+    [Parameter] public Severity? Severity { get; set; }
+    [Parameter] public AnalysisState State { get; set; }
+}

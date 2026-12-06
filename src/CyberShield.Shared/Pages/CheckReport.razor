@@ -1,0 +1,168 @@
+@page "/report"
+@inject CyberShieldApi Api
+@inject NavigationManager Nav
+
+<PageTitle>Check &amp; Report · CyberShield</PageTitle>
+
+@* Screen 2 (Employee): paste an email, the AI checks it, the form fills itself, the employee sends the report. *@
+<AuthGuard Role="Employee">
+    <div class="page">
+        <header class="page-head">
+            <div>
+                <h1>Check &amp; Report</h1>
+                <p class="muted">Paste a suspicious email. The AI checks it and fills the report for you.</p>
+            </div>
+        </header>
+
+        <div class="two-col">
+            <section class="card">
+                <div class="card-title"><Icon Name="mail" /> Suspicious email</div>
+                <textarea class="email-box" @bind="_email" @bind:event="oninput" rows="10"
+                          placeholder="Paste the full email here: sender, subject and text..."></textarea>
+                <div class="row-between">
+                    <span class="hint">@_email.Length / 10000</span>
+                    <button class="btn btn-primary" @onclick="CheckAsync" disabled="@(_checking || string.IsNullOrWhiteSpace(_email))">
+                        @if (_checking) { <Spinner Small="true" /> <span>Checking...</span> }
+                        else { <Icon Name="sparkle" /> <span>Check with AI</span> }
+                    </button>
+                </div>
+
+                @if (_checkError is not null)
+                {
+                    <div class="alert alert-error"><Icon Name="alert" /> @_checkError</div>
+                }
+
+                @if (_result is { } r)
+                {
+                    <div class="verdict @(r.IsPhishing ? "verdict-bad" : "verdict-ok")">
+                        <div class="verdict-head">
+                            <span class="verdict-icon"><Icon Name="@(r.IsPhishing ? "alert" : "check")" Size="26" /></span>
+                            <div>
+                                <div class="verdict-title">@(r.IsPhishing ? "Likely phishing" : "Looks safe")</div>
+                                <div class="verdict-sub">@r.Confidence% confidence</div>
+                            </div>
+                        </div>
+                        <div class="meter" title="@r.Confidence% confidence"><span style="width:@(r.Confidence)%"></span></div>
+                        <ul class="reasons">
+                            @foreach (var reason in r.Reasons) { <li>@reason</li> }
+                        </ul>
+                        <div class="action"><b>What to do:</b> @r.RecommendedAction</div>
+                        <div class="sources">
+                            @if (r.Sources.Count > 0)
+                            {
+                                <span class="sources-label"><Icon Name="book" Size="16" /> Policy sections used:</span>
+                                @foreach (var s in r.Sources) { <span class="chip">@s</span> }
+                            }
+                            else if (r.UsedFallback)
+                            {
+                                <span class="sources-label">Offline check (rule based)</span>
+                            }
+                            else
+                            {
+                                <span class="sources-label">No policy section matched</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <section class="card">
+                <div class="card-title"><Icon Name="doc" /> Report
+                    @if (_result is not null) { <span class="chip chip-ai"><Icon Name="sparkle" Size="14" /> Filled by AI</span> }
+                </div>
+
+                @if (_sent is { } sent)
+                {
+                    <div class="success">
+                        <span class="success-icon"><Icon Name="check" Size="34" /></span>
+                        <h3>Report sent</h3>
+                        <p>The security team can see it now. The AI is analyzing it in the background.</p>
+                        <div class="row-gap">
+                            <a class="btn btn-ghost" href="my-reports">See my reports</a>
+                            <button class="btn btn-primary" @onclick="Reset">Report another</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <form @onsubmit="SendAsync" @onsubmit:preventDefault>
+                        <label class="field">
+                            <span>Title</span>
+                            <input @bind="_title" maxlength="200" placeholder="Short title" required />
+                        </label>
+                        <label class="field">
+                            <span>Category</span>
+                            <select @bind="_category">
+                                @foreach (var c in Enum.GetValues<IncidentCategory>())
+                                {
+                                    <option value="@c">@UiText.Label(c)</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Description</span>
+                            <textarea @bind="_description" rows="7" maxlength="5000" placeholder="What happened?" required></textarea>
+                        </label>
+
+                        @if (_sendError is not null)
+                        {
+                            <div class="alert alert-error"><Icon Name="alert" /> @_sendError</div>
+                        }
+
+                        <button class="btn btn-primary btn-block" type="submit" disabled="@_sending">
+                            @if (_sending) { <Spinner Small="true" /> }
+                            Send report
+                        </button>
+                    </form>
+                }
+            </section>
+        </div>
+    </div>
+</AuthGuard>
+
+@code {
+    private string _email = "", _title = "", _description = "";
+    private IncidentCategory _category = IncidentCategory.Phishing;
+    private PhishingCheckResult? _result;
+    private IncidentDto? _sent;
+    private bool _checking, _sending;
+    private string? _checkError, _sendError;
+
+    private async Task CheckAsync()
+    {
+        _checking = true;
+        _checkError = null;
+        try
+        {
+            _result = await Api.CheckEmailAsync(_email);
+            // The AI answer fills the form; the employee can still edit everything.
+            _title = _result.SuggestedTitle;
+            _category = _result.SuggestedCategory;
+            _description = _result.SuggestedDescription;
+        }
+        catch (ApiException ex) { _checkError = ex.Message; }
+        catch (HttpRequestException) { _checkError = "Cannot reach the server. Check your internet connection."; }
+        finally { _checking = false; }
+    }
+
+    private async Task SendAsync()
+    {
+        _sending = true;
+        _sendError = null;
+        try
+        {
+            _sent = await Api.CreateIncidentAsync(new CreateIncidentRequest(_title, _category, _description));
+        }
+        catch (ApiException ex) { _sendError = ex.Message; }
+        catch (HttpRequestException) { _sendError = "You are offline. Reports can only be sent with internet."; }
+        finally { _sending = false; }
+    }
+
+    private void Reset()
+    {
+        _email = _title = _description = "";
+        _category = IncidentCategory.Phishing;
+        _result = null;
+        _sent = null;
+    }
+}

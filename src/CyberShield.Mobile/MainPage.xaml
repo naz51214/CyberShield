@@ -1,13 +1,14 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:CyberShield.Mobile"
-             xmlns:components="clr-namespace:CyberShield.Mobile.Components"
-             x:Class="CyberShield.Mobile.MainPage">
+             xmlns:shared="clr-namespace:CyberShield.Shared;assembly=CyberShield.Shared"
+             x:Class="CyberShield.Mobile.MainPage"
+             BackgroundColor="#0a0f1e">
 
+    <!-- The whole app UI is the shared Razor screens (Routes from CyberShield.Shared) inside a BlazorWebView. -->
     <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
         <BlazorWebView.RootComponents>
-            <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />
+            <RootComponent Selector="#app" ComponentType="{x:Type shared:Routes}" />
         </BlazorWebView.RootComponents>
     </BlazorWebView>
 

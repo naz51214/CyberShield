@@ -1,0 +1,39 @@
+@* Wraps a page: shows it only to a logged-in user with the right role, else goes to login.
+   (The API also checks roles; this is only for a nice user experience.) *@
+@inject AuthSession Session
+@inject NavigationManager Nav
+
+@if (_allowed)
+{
+    @ChildContent
+}
+else
+{
+    <div class="page-loading"><Spinner /></div>
+}
+
+@code {
+    [Parameter] public string? Role { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _allowed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Session.EnsureLoadedAsync();
+
+        if (!Session.IsLoggedIn)
+        {
+            Nav.NavigateTo("login", replace: true);
+            return;
+        }
+
+        if (Role is not null && Session.Current!.Role != Role)
+        {
+            Nav.NavigateTo(Session.HomePath, replace: true); // wrong role: go to own start page
+            return;
+        }
+
+        _allowed = true;
+    }
+}

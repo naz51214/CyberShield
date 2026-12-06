@@ -27,13 +27,19 @@ public static class DbSeeder
             return;
         }
 
-        if (await db.Users.AnyAsync(u => u.Email == email))
-            return;
-
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-        db.Users.Add(User.Create(config["Admin:FullName"] ?? "Admin", email, hasher.Hash(password),
-            UserRole.Admin, DateTime.UtcNow));
-        await db.SaveChangesAsync();
-        logger.LogInformation("Admin account {Email} created.", email);
+        if (!await db.Users.AnyAsync(u => u.Email == email))
+        {
+            db.Users.Add(User.Create(config["Admin:FullName"] ?? "Admin", email, hasher.Hash(password),
+                UserRole.Admin, DateTime.UtcNow));
+            await db.SaveChangesAsync();
+            logger.LogInformation("Admin account {Email} created.", email);
+        }
+
+        if (config.GetValue<bool>("SeedDemoData") && !await db.Incidents.AnyAsync())
+        {
+            await DemoData.SeedAsync(db, hasher);
+            logger.LogInformation("Demo reports created.");
+        }
     }
 }

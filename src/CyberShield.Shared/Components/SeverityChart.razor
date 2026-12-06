@@ -1,0 +1,31 @@
+@* Horizontal bar chart of reports per severity. Pure HTML/CSS, so no chart library is needed.
+   Each bar has its name and number written next to it (color is never the only clue).
+   Hover a bar to see the share of all analyzed reports. *@
+<div class="sev-chart" role="table" aria-label="Reports by severity">
+    @foreach (var level in Enum.GetValues<Severity>().Reverse())
+    {
+        var count = Data.GetValueOrDefault(level.ToString());
+        var width = _max == 0 ? 0 : Math.Max(count == 0 ? 0 : 3, count * 100.0 / _max);
+        var share = _total == 0 ? 0 : Math.Round(count * 100.0 / _total);
+        <div class="sev-row" role="row" title="@level: @count reports (@share% of analyzed)">
+            <span class="sev-row-label" role="cell">@level</span>
+            <span class="sev-track" role="cell">
+                <span class="sev-fill sev-fill-@UiText.Css(level)" style="width:@(width.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+            </span>
+            <span class="sev-row-value" role="cell">@count</span>
+        </div>
+    }
+    <p class="chart-note">@_total analyzed reports</p>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyDictionary<string, int> Data { get; set; } = new Dictionary<string, int>();
+
+    private int _max, _total;
+
+    protected override void OnParametersSet()
+    {
+        _max = Data.Values.DefaultIfEmpty(0).Max();
+        _total = Data.Values.Sum();
+    }
+}

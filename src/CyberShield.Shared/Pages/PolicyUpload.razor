@@ -1,0 +1,122 @@
+@page "/admin/policy"
+@inject CyberShieldApi Api
+
+<PageTitle>Policy · CyberShield</PageTitle>
+
+@* Screen 6 (Admin): upload the company security policy. The API splits it into chunks and
+   makes embeddings, so the AI can answer only from this policy (RAG). *@
+<AuthGuard Role="Admin">
+    <div class="page">
+        <header class="page-head">
+            <div>
+                <h1>Security policy</h1>
+                <p class="muted">The AI answers only from the policy you upload here.</p>
+            </div>
+        </header>
+
+        <div class="two-col">
+            <section class="card">
+                <div class="card-title"><Icon Name="upload" /> Upload policy</div>
+                <form @onsubmit="UploadAsync" @onsubmit:preventDefault>
+                    <label class="field">
+                        <span>Title</span>
+                        <input @bind="_title" placeholder="Information Security Policy 2026" required maxlength="200" />
+                    </label>
+
+                    <label class="dropzone">
+                        <Icon Name="doc" Size="26" />
+                        <span><b>Choose a .txt or .md file</b> or paste the text below</span>
+                        <InputFile OnChange="FileChosenAsync" accept=".txt,.md" />
+                    </label>
+
+                    <label class="field">
+                        <span>Policy text</span>
+                        <textarea @bind="_text" @bind:event="oninput" rows="12" placeholder="Paste the policy text..."></textarea>
+                        <span class="hint">@_text.Length characters · about @(Math.Max(1, _text.Length / 500)) chunks</span>
+                    </label>
+
+                    @if (_error is not null) { <div class="alert alert-error"><Icon Name="alert" /> @_error</div> }
+                    @if (_done is not null)
+                    {
+                        <div class="alert alert-ok"><Icon Name="check" /> "@_done.Title" saved in @_done.ChunkCount chunks. The AI uses it from now on.</div>
+                    }
+
+                    <button class="btn btn-primary btn-block" type="submit" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))">
+                        @if (_busy) { <Spinner Small="true" /> <span>Reading and embedding...</span> }
+                        else { <span>Upload policy</span> }
+                    </button>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="card-title"><Icon Name="book" /> Uploaded policies</div>
+                @if (_policies is null)
+                {
+                    <div class="page-loading"><Spinner /></div>
+                }
+                else if (_policies.Count == 0)
+                {
+                    <EmptyState IconName="book" Title="No policy yet" Text="Without a policy the AI says it has no policy to check against." />
+                }
+                else
+                {
+                    <ul class="policy-list">
+                        @foreach (var p in _policies)
+                        {
+                            <li>
+                                <span class="policy-icon"><Icon Name="doc" /></span>
+                                <span class="policy-text"><b>@p.Title</b><span class="muted small">@p.ChunkCount chunks · @UiText.Local(p.UploadedAt)</span></span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    </div>
+</AuthGuard>
+
+@code {
+    private string _title = "", _text = "";
+    private string? _error;
+    private bool _busy;
+    private PolicyDocumentDto? _done;
+    private List<PolicyDocumentDto>? _policies;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try { _policies = await Api.GetPoliciesAsync(); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { _error = ex.Message; _policies = new(); }
+    }
+
+    // Reads the chosen text file into the text box (max 1 MB).
+    private async Task FileChosenAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(maxAllowedSize: 1_000_000));
+            _text = await reader.ReadToEndAsync();
+            if (string.IsNullOrWhiteSpace(_title)) _title = Path.GetFileNameWithoutExtension(e.File.Name);
+        }
+        catch (Exception) { _error = "Could not read the file. Use a .txt file under 1 MB."; }
+    }
+
+    private async Task UploadAsync()
+    {
+        _busy = true;
+        _error = null;
+        _done = null;
+        try
+        {
+            _done = await Api.UploadPolicyAsync(new PolicyUploadRequest(_title, _text));
+            _text = "";
+            _title = "";
+            await LoadAsync();
+        }
+        catch (ApiException ex) { _error = ex.Message; }
+        catch (HttpRequestException) { _error = "Cannot reach the server."; }
+        finally { _busy = false; }
+    }
+}
