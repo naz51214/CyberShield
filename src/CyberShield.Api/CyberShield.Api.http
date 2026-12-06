@@ -1,6 +1,48 @@
-@CyberShield.Api_HostAddress = http://localhost:5092
+@Api = http://localhost:5092
+# 1) Run "Login as admin" or "Register", copy the token, paste it below.
+@Token = paste-token-here
 
-GET {{CyberShield.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register (always Employee)
+POST {{Api}}/api/auth/register
+Content-Type: application/json
 
-###
+{ "fullName": "Test Employee", "email": "employee@test.com", "password": "Password123" }
+
+### Login
+POST {{Api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "employee@test.com", "password": "Password123" }
+
+### Phishing check (Employee)
+POST {{Api}}/api/checks
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "emailText": "URGENT: your account is suspended. Click here http://bit.ly/x and enter your password immediately." }
+
+### Create report (Employee)
+POST {{Api}}/api/incidents
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "title": "Fake password email", "category": "Phishing", "description": "Email asked for my password." }
+
+### My reports (Employee)
+GET {{Api}}/api/incidents/mine
+Authorization: Bearer {{Token}}
+
+### All reports (Admin)
+GET {{Api}}/api/incidents?status=Open
+Authorization: Bearer {{Token}}
+
+### Dashboard summary (Admin)
+GET {{Api}}/api/dashboard/summary
+Authorization: Bearer {{Token}}
+
+### Upload policy (Admin)
+POST {{Api}}/api/policy
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "title": "Security Policy", "text": "Never share your password by email. Report phishing emails to IT at once." }

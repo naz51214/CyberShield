@@ -1,7 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\CyberShield.Domain\CyberShield.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only the DI abstractions, so Application stays free of EF Core, ASP.NET and AI packages -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
   </ItemGroup>
 
   <PropertyGroup>

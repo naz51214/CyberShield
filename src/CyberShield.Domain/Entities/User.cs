@@ -3,14 +3,15 @@ using CyberShield.Domain.Exceptions;
 
 namespace CyberShield.Domain.Entities;
 
+// A person who can log in: Employee (reports) or Admin (dashboard).
 public class User
 {
-    private User() { }
+    private User() { } // EF Core needs an empty constructor
 
     public Guid Id { get; private set; }
     public string FullName { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
-    public string PasswordHash { get; private set; } = string.Empty;
+    public string PasswordHash { get; private set; } = string.Empty; // never the plain password
     public UserRole Role { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -29,10 +30,13 @@ public class User
         {
             Id = Guid.NewGuid(),
             FullName = fullName.Trim(),
-            Email = email.Trim().ToLowerInvariant(),
+            Email = NormalizeEmail(email),
             PasswordHash = passwordHash,
             Role = role,
             CreatedAt = now
         };
     }
+
+    // One place that decides how emails are compared (lower case, no spaces).
+    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }
