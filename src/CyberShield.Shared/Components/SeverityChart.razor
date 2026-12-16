@@ -1,6 +1,11 @@
 @* Horizontal bar chart of reports per severity. Pure HTML/CSS, so no chart library is needed.
    Each bar has its name and number written next to it (color is never the only clue).
    Hover a bar to see the share of all analyzed reports. *@
+<div class="sev-wrap">
+@* Donut: the same numbers as the bars, as parts of the whole. Built with a CSS conic-gradient. *@
+<div class="donut" style="background:@Donut()" aria-hidden="true">
+    <div class="donut-hole"><b>@_total</b><span>analyzed</span></div>
+</div>
 <div class="sev-chart" role="table" aria-label="Reports by severity">
     @foreach (var level in Enum.GetValues<Severity>().Reverse())
     {
@@ -17,11 +22,28 @@
     }
     <p class="chart-note">@_total analyzed reports</p>
 </div>
+</div>
 
 @code {
     [Parameter] public IReadOnlyDictionary<string, int> Data { get; set; } = new Dictionary<string, int>();
 
     private int _max, _total;
+
+    // conic-gradient segments in the order Critical, High, Medium, Low (same colors as the bars).
+    private string Donut()
+    {
+        if (_total == 0) return "var(--surface-3)";
+        var parts = new List<string>();
+        double start = 0;
+        foreach (var level in Enum.GetValues<Severity>().Reverse())
+        {
+            var end = start + Data.GetValueOrDefault(level.ToString()) * 360.0 / _total;
+            if (end > start)
+                parts.Add(FormattableString.Invariant($"var(--sev-{UiText.Css(level)}) {start:0.#}deg {end:0.#}deg"));
+            start = end;
+        }
+        return $"conic-gradient({string.Join(", ", parts)})";
+    }
 
     protected override void OnParametersSet()
     {

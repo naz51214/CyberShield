@@ -11,6 +11,7 @@
     <div class="page">
         <header class="page-head">
             <div>
+                <span class="eyebrow"><Icon Name="shield" Size="14" /> Admin console</span>
                 <h1>Security dashboard</h1>
                 <p class="muted">All reports from employees, analyzed by AI.</p>
             </div>
@@ -24,26 +25,31 @@
             <div class="alert alert-error"><Icon Name="alert" /> @_error</div>
         }
 
+        @* Numbers count up from 0 with CSS (see .count in cybershield.css); aria-label keeps the real number for screen readers. *@
         <section class="stats">
             <div class="stat">
                 <span class="stat-icon si-total"><Icon Name="inbox" /></span>
                 <span class="stat-label">Total reports</span>
-                <span class="stat-value @(_bump == "total" ? "bump" : "")">@(_summary?.Total.ToString() ?? "–")</span>
+                <span class="stat-value @(_bump == "total" ? "bump" : "")">@Count(_summary?.Total)</span>
+                <span class="stat-mark"><Icon Name="inbox" Size="90" /></span>
             </div>
             <div class="stat">
                 <span class="stat-icon si-open"><Icon Name="clock" /></span>
                 <span class="stat-label">Open</span>
-                <span class="stat-value">@(_summary?.Open.ToString() ?? "–")</span>
+                <span class="stat-value">@Count(_summary?.Open)</span>
+                <span class="stat-mark"><Icon Name="clock" Size="90" /></span>
             </div>
-            <div class="stat">
+            <div class="stat @(_summary?.Critical > 0 ? "stat-alert" : "")">
                 <span class="stat-icon si-critical"><Icon Name="flame" /></span>
                 <span class="stat-label">Critical</span>
-                <span class="stat-value">@(_summary?.Critical.ToString() ?? "–")</span>
+                <span class="stat-value">@Count(_summary?.Critical)</span>
+                <span class="stat-mark"><Icon Name="flame" Size="90" /></span>
             </div>
             <div class="stat">
                 <span class="stat-icon si-resolved"><Icon Name="check" /></span>
                 <span class="stat-label">Resolved</span>
-                <span class="stat-value">@(_summary?.Resolved.ToString() ?? "–")</span>
+                <span class="stat-value">@Count(_summary?.Resolved)</span>
+                <span class="stat-mark"><Icon Name="check" Size="90" /></span>
             </div>
         </section>
 
@@ -111,7 +117,7 @@
                         <tbody>
                             @foreach (var i in _incidents)
                             {
-                                <tr class="@(_flash.Contains(i.Id) ? "flash" : "")" @onclick="() => Open(i.Id)">
+                                <tr class="@(_flash.Contains(i.Id) ? "flash" : "") row-@(i.Severity is { } sv ? UiText.Css(sv) : "none")" @onclick="() => Open(i.Id)">
                                     <td class="cell-title">@i.Title</td>
                                     <td>@UiText.Label(i.Category)</td>
                                     <td><SeverityBadge Severity="i.Severity" State="i.AnalysisState" /></td>
@@ -129,6 +135,11 @@
 </AuthGuard>
 
 @code {
+    // A number that counts up from 0 (CSS animation), or "–" while loading.
+    private RenderFragment Count(int? value) => value is { } v
+        ? @<span class="count" style="--n:@v" aria-label="@v"></span>
+        : @<span>–</span>;
+
     private DashboardSummaryDto? _summary;
     private List<IncidentDto>? _incidents;
     private readonly List<LiveEvent> _feed = new();
