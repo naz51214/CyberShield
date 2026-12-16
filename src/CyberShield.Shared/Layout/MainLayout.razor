@@ -4,10 +4,21 @@
 @inject NavigationManager Nav
 @inject IncidentsHubClient Hub
 
-@* App frame: sidebar on wide screens, bottom tab bar on phones. Menu items depend on the role. *@
+@* App frame: sidebar on wide screens; on phones a top app bar + floating bottom tab bar. Menu items depend on the role. *@
 <div class="shell">
     @if (Session.IsLoggedIn)
     {
+        @* Phone only (hidden on wide screens by CSS): logo, greeting, avatar and sign out. *@
+        <header class="topbar">
+            <span class="brand-mark brand-mark-sm"><Icon Name="shield" Size="18" /></span>
+            <span class="topbar-text">
+                <span class="topbar-hello">Hi, @FirstName 👋</span>
+                <span class="topbar-sub">Cyber<b>Shield</b> · stay safe</span>
+            </span>
+            <span class="avatar avatar-grad">@Initials</span>
+            <button class="signout-btn" title="Sign out" @onclick="SignOut"><Icon Name="logout" Size="16" /><span>Sign out</span></button>
+        </header>
+
         <aside class="sidebar">
             <a class="brand" href="">
                 <span class="brand-mark"><Icon Name="shield" Size="22" /></span>
@@ -17,13 +28,13 @@
             <nav class="nav">
                 @if (Session.IsEmployee)
                 {
-                    <NavLink class="nav-item" href="report"><Icon Name="mail" /><span>Check &amp; Report</span></NavLink>
-                    <NavLink class="nav-item" href="my-reports"><Icon Name="list" /><span>My Reports</span></NavLink>
+                    <NavLink class="nav-item" href="report"><span class="nav-ic"><Icon Name="mail" /></span><span>Check &amp; Report</span></NavLink>
+                    <NavLink class="nav-item" href="my-reports"><span class="nav-ic"><Icon Name="list" /></span><span>My Reports</span></NavLink>
                 }
                 @if (Session.IsAdmin)
                 {
-                    <NavLink class="nav-item" href="admin" Match="NavLinkMatch.All"><Icon Name="grid" /><span>Dashboard</span></NavLink>
-                    <NavLink class="nav-item" href="admin/policy"><Icon Name="book" /><span>Policy</span></NavLink>
+                    <NavLink class="nav-item" href="admin" Match="NavLinkMatch.All"><span class="nav-ic"><Icon Name="grid" /></span><span>Dashboard</span></NavLink>
+                    <NavLink class="nav-item" href="admin/policy"><span class="nav-ic"><Icon Name="book" /></span><span>Policy</span></NavLink>
                 }
             </nav>
 
@@ -46,6 +57,8 @@
 </div>
 
 @code {
+    private string FirstName => (Session.Current?.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
     private string Initials => string.Concat((Session.Current?.FullName ?? "?")
         .Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
 

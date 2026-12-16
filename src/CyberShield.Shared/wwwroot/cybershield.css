@@ -648,6 +648,91 @@ body::before {
     .auth-panel { padding: 2rem 1rem; }
 }
 
+/* ---------- Phone fixes: no sideways scroll, table as cards, room above the tab bar ---------- */
+@media (max-width: 760px) {
+    html { overflow-x: hidden; }
+    body { overflow-x: clip; }
+    body::before { inset: 0; animation: none; }          /* the moving aurora made the page wider than the phone */
+    .shell, .content, .page { max-width: 100vw; overflow-x: clip; }
+    .content { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+    /* Reports table becomes a list of cards: title on top, then severity, status and date. */
+    .table-wrap { overflow: visible; margin: 0; }
+    .table, .table tbody { display: block; width: 100%; }
+    .table thead { display: none; }
+    .table tbody tr {
+        display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .45rem .6rem;
+        padding: .85rem .9rem .85rem 1rem; margin-bottom: .6rem; border-radius: 12px;
+        background: var(--surface-2); border: 1px solid var(--border); box-shadow: inset 4px 0 0 var(--edge, var(--surface-3));
+    }
+    .table td { display: block; padding: 0; border: 0; white-space: nowrap; box-shadow: none !important; }
+    .table td.cell-title { grid-column: 1 / -1; max-width: none; white-space: normal; font-size: .95rem; line-height: 1.35; }
+    .table td:nth-child(2), .table td:nth-child(5) { display: none; }
+    .table td:last-child { justify-self: end; font-size: .8rem; }
+
+    /* Severity card: donut on top, bars full width below. */
+    .sev-wrap { gap: 1.1rem; }
+    .donut { width: 130px; height: 130px; }
+    .donut-hole { inset: 19px; }
+    .sev-row { grid-template-columns: 62px 1fr 28px; gap: .6rem; }
+
+    .feed-item > .muted { flex: none; }
+    .filters select, .filters input { height: 46px; }
+}
+
+/* Grid children may shrink below their content width (stops cards growing wider than a small phone). */
+.dash-grid > *, .two-col > *, .stats > *, .report-list > *, .filters > * { min-width: 0; }
+@media (max-width: 1100px) { .dash-grid, .two-col { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tablet (761 to 1000 px): slimmer sidebar, login without the big hero. */
+@media (min-width: 761px) and (max-width: 1000px) {
+    .sidebar { width: 200px; padding: 1.2rem .7rem; }
+    .page { padding: 1.5rem 1.25rem 2.5rem; }
+    .auth { grid-template-columns: 1fr; }
+    .auth-hero { display: none; }
+    .brand-mobile { display: flex; justify-content: center; }
+    .auth-panel { padding: 3rem 1.5rem; }
+}
+
+/* Small phones (up to 360 px). */
+@media (max-width: 360px) {
+    body { font-size: 14px; }
+    .page { padding-left: .75rem; padding-right: .75rem; }
+    .card, .auth-card { padding: 1rem; }
+    .tab { font-size: .85rem; padding: .5rem .3rem; }
+    .stat-value { font-size: 1.5rem; }
+    .topbar-hello { font-size: .92rem; }
+    .nav-item { font-size: .65rem; padding: .4rem .3rem; }
+}
+
+/* iPhone notch / home bar (PWA in Safari with viewport-fit=cover). */
+.auth-panel { padding-top: max(2rem, env(safe-area-inset-top)); padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { .auth-panel { padding-top: calc(2.5rem + env(safe-area-inset-top)); } }
+
+/* Activity list rows may shrink (grid items default to their content width). */
+.feed > * { min-width: 0; }
+
+/* Tablet: reports table also as cards (two per row). */
+@media (min-width: 761px) and (max-width: 1000px) {
+    .table-wrap { overflow: visible; margin: 0; }
+    .table thead { display: none; }
+    .table, .table tbody { display: block; width: 100%; }
+    .table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    .table tbody tr { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .45rem .6rem; padding: .85rem .9rem .85rem 1rem;
+        border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); box-shadow: inset 4px 0 0 var(--edge, var(--surface-3)); }
+    .table td { display: block; padding: 0; border: 0; white-space: nowrap; box-shadow: none !important; }
+    .table td.cell-title { grid-column: 1 / -1; max-width: none; white-space: normal; }
+    .table td:nth-child(2), .table td:nth-child(5) { display: none; }
+    .table td:last-child { justify-self: end; font-size: .8rem; }
+    .filters { grid-template-columns: 1fr 1fr; }
+}
+
+/* Phone top bar: a clearly visible Sign out button. */
+.signout-btn { display: inline-flex; align-items: center; gap: .35rem; flex: none; font: inherit; font-size: .78rem; font-weight: 600;
+    padding: .4rem .7rem; border-radius: 999px; cursor: pointer; color: #fecaca; background: rgba(248, 113, 113, .12); border: 1px solid rgba(248, 113, 113, .35); }
+.signout-btn:active { transform: scale(.96); }
+@media (max-width: 360px) { .signout-btn span { display: none; } .signout-btn { padding: .45rem; } }
+
 /* Blazor error bar */
 #blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000; padding: .8rem 1.2rem; background: #7f1d1d; color: #fff; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .9rem; top: .6rem; }

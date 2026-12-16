@@ -42,9 +42,10 @@
         else
         {
             <div class="report-list">
-                @foreach (var r in _reports)
+                @foreach (var (r, i) in _reports.Select((r, i) => (r, i)))
                 {
-                    <article class="report-card">
+                    @* --i = position, used by CSS to show the cards one after another. The colored edge shows severity. *@
+                    <article class="report-card edge-@EdgeCss(r)" style="--i:@i">
                         <div class="report-top">
                             <span class="chip">@UiText.Label(r.Category)</span>
                             <StatusPill Status="r.Status" />
@@ -98,6 +99,10 @@
     }
 
     public void Dispose() => _timer?.Dispose();
+
+    // CSS name for the colored left edge of a card: severity, or "pending" while the AI is still working.
+    private static string EdgeCss(IncidentDto r) =>
+        r.Severity is { } s ? UiText.Css(s) : r.AnalysisState == AnalysisState.Failed ? "none" : "pending";
 
     private async Task LoadAsync()
     {
