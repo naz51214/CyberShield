@@ -6,9 +6,9 @@ namespace CyberShield.Mobile;
 
 public static class MauiProgram
 {
-    // API address. Android emulator reaches the laptop through 10.0.2.2.
-    // After deployment (Day 3) put the public API URL here, e.g. "https://cybershield-api.example.com/".
-    public const string DeployedApiUrl = "";
+    // Public API on Railway. Leave empty ("") to use the local API instead
+    // (Android emulator reaches the laptop through 10.0.2.2).
+    public const string DeployedApiUrl = "https://cybershield-production-86a9817a.up.railway.app/";
 
     private static string ApiBaseUrl =>
         !string.IsNullOrEmpty(DeployedApiUrl) ? DeployedApiUrl

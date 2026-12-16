@@ -9,19 +9,35 @@
 @* Screen 1: Login / Sign up. Sign up always creates an Employee (the API enforces this). *@
 <div class="auth">
     <section class="auth-hero">
+        <div class="hero-grid" aria-hidden="true"></div>
+        @* Decoration only: a shield with radar rings and a sample result card that floats. *@
+        <div class="hero-art" aria-hidden="true">
+            <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+            <span class="radar"></span>
+            <span class="hero-shield"><Icon Name="shield" Size="64" /></span>
+            <div class="demo-card dc-bad">
+                <span class="dc-ic"><Icon Name="alert" Size="16" /></span>
+                <span><b>Likely phishing</b><small>97% · fake Microsoft domain</small></span>
+            </div>
+            <div class="demo-card dc-ok">
+                <span class="dc-ic"><Icon Name="check" Size="16" /></span>
+                <span><b>Report sent</b><small>Rated High by AI</small></span>
+            </div>
+        </div>
         <div class="auth-hero-inner">
             <div class="brand brand-lg">
                 <span class="brand-mark"><Icon Name="shield" Size="28" /></span>
                 <span class="brand-name">Cyber<b>Shield</b></span>
             </div>
-            <h2>Spot phishing in seconds.<br />Report it in one tap.</h2>
+            <h2>Spot phishing <span class="grad-text">in seconds.</span><br />Report it in one tap.</h2>
             <p>Paste a suspicious email. Our AI checks it against your company's security policy and fills the report for you.</p>
             <ul class="hero-points">
-                <li><Icon Name="sparkle" /> AI answers only from your policy (RAG)</li>
-                <li><Icon Name="flame" /> Severity and 3 next steps for the security team</li>
-                <li><Icon Name="grid" /> Live dashboard for admins</li>
+                <li><span class="hp-ic hp-1"><Icon Name="sparkle" Size="18" /></span> AI answers only from your policy (RAG)</li>
+                <li><span class="hp-ic hp-2"><Icon Name="flame" Size="18" /></span> Severity and 3 next steps for the security team</li>
+                <li><span class="hp-ic hp-3"><Icon Name="grid" Size="18" /></span> Live dashboard for admins</li>
             </ul>
         </div>
+
         <div class="hero-glow"></div>
     </section>
 
@@ -32,7 +48,7 @@
                 <span class="brand-name">Cyber<b>Shield</b></span>
             </div>
 
-            <div class="tabs" role="tablist">
+            <div class="tabs @(_signUp ? "tabs-right" : "")" role="tablist">
                 <button role="tab" class="tab @(_signUp ? "" : "active")" @onclick="() => Switch(false)">Sign in</button>
                 <button role="tab" class="tab @(_signUp ? "active" : "")" @onclick="() => Switch(true)">Create account</button>
             </div>
@@ -50,17 +66,20 @@
                 {
                     <label class="field">
                         <span>Full name</span>
-                        <input @bind="_fullName" autocomplete="name" placeholder="Ayesha Khan" required />
+                        <span class="input-ic"><Icon Name="user" Size="18" />
+                        <input @bind="_fullName" autocomplete="name" placeholder="Ayesha Khan" required /></span>
                     </label>
                 }
                 <label class="field">
                     <span>Work email</span>
-                    <input @bind="_email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                    <span class="input-ic"><Icon Name="mail" Size="18" />
+                    <input @bind="_email" type="email" autocomplete="email" placeholder="you@company.com" required /></span>
                 </label>
                 <label class="field">
                     <span>Password</span>
+                    <span class="input-ic"><Icon Name="lock" Size="18" />
                     <input @bind="_password" type="password" autocomplete="@(_signUp ? "new-password" : "current-password")"
-                           placeholder="@(_signUp ? "At least 8 characters" : "Your password")" required minlength="@(_signUp ? 8 : 1)" />
+                           placeholder="@(_signUp ? "At least 8 characters" : "Your password")" required minlength="@(_signUp ? 8 : 1)" /></span>
                 </label>
 
                 <button class="btn btn-primary btn-block" type="submit" disabled="@_busy">
@@ -68,6 +87,7 @@
                     @(_signUp ? "Create account" : "Sign in")
                 </button>
             </form>
+            <p class="auth-foot"><Icon Name="lock" Size="14" /> Passwords are hashed (PBKDF2). Sessions use signed JWT tokens.</p>
         </div>
     </section>
 </div>
@@ -100,6 +120,7 @@
         }
         catch (ApiException ex) { _error = ex.Message; }
         catch (HttpRequestException) { _error = "Cannot reach the server. Check your internet connection."; }
+        catch (TaskCanceledException) { _error = "The server did not answer in time. Check your internet and try again."; } // HttpClient timeout
         finally { _busy = false; }
     }
 }

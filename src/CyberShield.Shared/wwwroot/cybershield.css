@@ -171,7 +171,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .auth-hero { position: relative; overflow: hidden; display: flex; align-items: center; padding: 3rem 4rem; border-right: 1px solid var(--border);
     background: radial-gradient(700px 400px at 20% 20%, rgba(91, 124, 255, .25), transparent 60%), radial-gradient(600px 400px at 80% 90%, rgba(138, 92, 255, .2), transparent 60%), var(--bg-2); }
 .auth-hero-inner { position: relative; z-index: 1; max-width: 520px; }
-.auth-hero h2 { font-size: 2.4rem; font-weight: 800; margin: 2.5rem 0 1rem; letter-spacing: -.02em; }
+.auth-hero h2 { font-size: 2.4rem; font-weight: 800; margin: 1.6rem 0 1rem; letter-spacing: -.02em; }
 .auth-hero p { color: var(--text-2); font-size: 1.05rem; }
 .hero-points { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: .8rem; }
 .hero-points li { display: flex; align-items: center; gap: .7rem; color: var(--text-2); }
@@ -574,6 +574,78 @@ body::before {
     .sev-wrap .sev-chart { width: 100%; }
     .stat-value { font-size: 1.7rem; }
     .feed::before { left: 24px; }
+}
+
+/* ---------- Login polish ---------- */
+.auth-hero { flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.2rem; }
+.hero-grid { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image: linear-gradient(rgba(91, 124, 255, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(91, 124, 255, .09) 1px, transparent 1px);
+    background-size: 44px 44px; mask-image: radial-gradient(70% 60% at 40% 45%, #000, transparent);
+    -webkit-mask-image: radial-gradient(70% 60% at 40% 45%, #000, transparent); animation: gridMove 14s linear infinite; }
+.auth-hero-inner > * { animation: popIn .6s cubic-bezier(.2, .8, .2, 1) both; }
+.auth-hero-inner > :nth-child(2) { animation-delay: .1s; } .auth-hero-inner > :nth-child(3) { animation-delay: .2s; } .auth-hero-inner > :nth-child(4) { animation-delay: .3s; }
+.grad-text { background: linear-gradient(90deg, #5b7cff, #22d3ee, #8a5cff, #5b7cff); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradShift 6s linear infinite; }
+.hero-points li { padding: .55rem .8rem .55rem .55rem; border-radius: 12px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06);
+    backdrop-filter: blur(6px); width: fit-content; transition: transform .2s, border-color .2s; }
+.hero-points li:hover { transform: translateX(4px); border-color: rgba(34, 211, 238, .35); }
+.hp-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; }
+.hp-ic .icon { color: inherit !important; }
+.hp-1 { background: rgba(91, 124, 255, .2); color: #a5b4fc; } .hp-2 { background: rgba(229, 97, 43, .2); color: #fdba74; } .hp-3 { background: rgba(34, 211, 238, .16); color: var(--accent); }
+
+/* Shield with radar rings + floating sample cards (decoration). */
+.hero-art { position: relative; z-index: 1; flex: none; width: 230px; height: 230px; margin-left: 110px; pointer-events: none; }
+.ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(34, 211, 238, .22); animation: ripple 4.5s ease-out infinite; }
+.r2 { animation-delay: 1.5s; } .r3 { animation-delay: 3s; }
+.radar { position: absolute; inset: 30px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(34, 211, 238, .4), transparent 80deg); animation: spin 4s linear infinite;
+    mask-image: radial-gradient(circle, transparent 38%, #000 40%); -webkit-mask-image: radial-gradient(circle, transparent 38%, #000 40%); }
+.hero-shield { position: absolute; left: 50%; top: 50%; width: 104px; height: 104px; margin: -52px 0 0 -52px; display: grid; place-items: center; border-radius: 34px;
+    color: #fff; background: var(--grad); box-shadow: 0 20px 60px rgba(91, 124, 255, .6), inset 0 1px 0 rgba(255, 255, 255, .3); animation: float 4s ease-in-out infinite, glow 3s ease-in-out infinite; }
+.demo-card { position: absolute; display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border-radius: 14px; font-size: .8rem; white-space: nowrap;
+    background: rgba(18, 26, 46, .85); border: 1px solid var(--border-strong); backdrop-filter: blur(10px); box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+.demo-card b { display: block; font-size: .85rem; } .demo-card small { color: var(--muted); }
+.dc-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; }
+.dc-bad { left: -105px; top: 6px; animation: float 5s ease-in-out infinite, popIn .6s .5s both; } .dc-bad .dc-ic { background: rgba(217, 54, 90, .22); color: #fb7185; }
+.dc-ok { right: -95px; bottom: 14px; animation: float 5s 1.2s ease-in-out infinite, popIn .6s .8s both; } .dc-ok .dc-ic { background: rgba(52, 211, 153, .18); color: var(--ok); }
+
+/* Glass sign-in card with glowing gradient border. */
+.auth-panel { position: relative; }
+.auth-card { position: relative; padding: 2rem; border-radius: 22px; background: rgba(18, 26, 46, .72); backdrop-filter: blur(14px);
+    border: 1px solid rgba(91, 124, 255, .3); box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .03) inset;
+    animation: popIn .6s .15s cubic-bezier(.2, .8, .2, 1) both; }
+.auth-card::before { content: ""; position: absolute; inset: -1px; border-radius: 23px; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--a, 0deg), transparent 0 70%, #22d3ee 80%, #8a5cff 90%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: borderSpin 5s linear infinite; }
+@property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.auth-card h1 { margin-top: 1.4rem; }
+
+/* Tabs with a sliding highlight. */
+.tabs { position: relative; }
+.tabs::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px;
+    background: var(--grad); box-shadow: 0 4px 16px rgba(91, 124, 255, .45); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.tabs-right::before { transform: translateX(100%); }
+.tab { position: relative; z-index: 1; transition: color .25s; }
+.tab.active { background: none; box-shadow: none; color: #fff; }
+
+/* Inputs with an icon. */
+.input-ic { position: relative; display: block; }
+.input-ic > .icon { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--muted); transition: color .2s; pointer-events: none; }
+.input-ic input { padding-left: 2.6rem; height: 48px; }
+.input-ic:focus-within > .icon { color: var(--accent); }
+.auth-card .btn-primary { height: 48px; font-size: 1rem; }
+.auth-foot { display: flex; align-items: center; justify-content: center; gap: .4rem; margin-top: 1.2rem; color: var(--muted); font-size: .75rem; }
+.auth-card .alert-error { animation: shake .4s; }
+
+@keyframes ripple { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes gridMove { to { background-position: 44px 44px; } }
+@keyframes borderSpin { to { --a: 360deg; } }
+@keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+@media (max-height: 760px), (max-width: 1100px) { .hero-art { display: none; } }
+@media (max-width: 760px) {
+    .auth-card { padding: 1.4rem; background: rgba(18, 26, 46, .6); }
+    .auth-panel { padding: 2rem 1rem; }
 }
 
 /* Blazor error bar */

@@ -17,8 +17,11 @@
         <div class="two-col">
             <section class="card">
                 <div class="card-title"><Icon Name="mail" /> Suspicious email</div>
-                <textarea class="email-box" @bind="_email" @bind:event="oninput" rows="10"
-                          placeholder="Paste the full email here: sender, subject and text..."></textarea>
+                @* While checking, CSS moves a "scanner" line over the email box. *@
+                <div class="scan-wrap @(_checking ? "scanning" : "")">
+                    <textarea class="email-box" @bind="_email" @bind:event="oninput" rows="10"
+                              placeholder="Paste the full email here: sender, subject and text..."></textarea>
+                </div>
                 <div class="row-between">
                     <span class="hint">@_email.Length / 10000</span>
                     <button class="btn btn-primary" @onclick="CheckAsync" disabled="@(_checking || string.IsNullOrWhiteSpace(_email))">
@@ -48,9 +51,9 @@
                         </div>
                         <div class="meter" title="@r.Confidence% confidence"><span style="width:@(r.Confidence)%"></span></div>
                         <ul class="reasons">
-                            @foreach (var reason in r.Reasons)
+                            @foreach (var (reason, i) in r.Reasons.Select((x, i) => (x, i)))
                             {
-                                <li><Icon Name="@(r.IsPhishing ? "alert" : "check")" Size="16" /><span>@reason</span></li>
+                                <li style="--i:@i"><Icon Name="@(r.IsPhishing ? "alert" : "check")" Size="16" /><span>@reason</span></li>
                             }
                         </ul>
                         <div class="action"><b>What to do:</b> @r.RecommendedAction</div>
@@ -149,6 +152,7 @@
         }
         catch (ApiException ex) { _checkError = ex.Message; }
         catch (HttpRequestException) { _checkError = "Cannot reach the server. Check your internet connection."; }
+        catch (TaskCanceledException) { _checkError = "The server did not answer in time. Please try again."; } // HttpClient timeout
         finally { _checking = false; }
     }
 
@@ -162,6 +166,7 @@
         }
         catch (ApiException ex) { _sendError = ex.Message; }
         catch (HttpRequestException) { _sendError = "You are offline. Reports can only be sent with internet."; }
+        catch (TaskCanceledException) { _sendError = "The server did not answer in time. Please try again."; } // HttpClient timeout
         finally { _sending = false; }
     }
 
