@@ -32,7 +32,7 @@
         <ApplicationTitle>CyberShield</ApplicationTitle>
 
         <!-- App Identifier -->
-        <ApplicationId>com.companyname.cybershield.mobile</ApplicationId>
+        <ApplicationId>com.cybershield.app</ApplicationId>
 
         <!-- Versions -->
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
