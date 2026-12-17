@@ -67,6 +67,9 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 var app = builder.Build();
 
+// Print the allowed CORS origins in the logs, so a wrong Railway variable is easy to spot.
+app.Logger.LogInformation("CORS origins: {Origins}", string.Join(", ", origins.Select(o => $"[{o}]")));
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
